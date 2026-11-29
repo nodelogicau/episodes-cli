@@ -19,7 +19,7 @@ func TestBuild(t *testing.T) {
 		AllowDuplicate: true,
 		timeFields:     timeFields{Occurred: "2026-11-16", Basis: "stated"},
 	}
-	b, err := build(in, "/ws")
+	b, err := build(in, "/ws", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,11 +31,11 @@ func TestBuild(t *testing.T) {
 	}
 	// An absolute path is kept; positionals are separate.
 	abs := filepath.Join(t.TempDir(), "x")
-	b, _ = build(observeIn{ID: "epi_E", ContentFile: abs}, "/ws")
+	b, _ = build(observeIn{ID: "epi_E", ContentFile: abs}, "/ws", false)
 	if !reflect.DeepEqual(b.flags, []string{"--content-file=" + abs}) || !reflect.DeepEqual(b.pos, []string{"epi_E"}) {
 		t.Fatalf("%q %q", b.flags, b.pos)
 	}
-	if _, err := build(recordInlineIn{episodeFields: episodeFields{Links: []Link{{Rel: "via"}}}}, "/ws"); err == nil {
+	if _, err := build(recordInlineIn{episodeFields: episodeFields{Links: []Link{{Rel: "via"}}}}, "/ws", false); err == nil {
 		t.Fatal("link without href")
 	}
 }
@@ -43,14 +43,14 @@ func TestBuild(t *testing.T) {
 func TestVerbArgs(t *testing.T) {
 	s := &Server{o: Options{Root: "/ws", Author: "ada", Harness: "h", Model: "m"}}
 	d := &Tool{Verb: []string{"redact"}, Writes: true}
-	b, _ := build(redactIn{ID: "--help", Fields: []string{"label"}, Reason: "r", modelField: modelField{Model: "x"}}, "/ws")
+	b, _ := build(redactIn{ID: "--help", Fields: []string{"label"}, Reason: "r", modelField: modelField{Model: "x"}}, "/ws", false)
 	got := s.verbArgs(nil, d, b)
 	want := []string{"redact", "--fields=label", "--reason=r", "--model=x", "--workspace=/ws", "--json", "--author=ada", "--harness=h", "--", "--help"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("%q", got)
 	}
 	// A reader takes no attribution.
-	b, _ = build(showIn{ID: "epi_1"}, "/ws")
+	b, _ = build(showIn{ID: "epi_1"}, "/ws", false)
 	if got := s.verbArgs(nil, &Tool{Verb: []string{"show"}}, b); !reflect.DeepEqual(got, []string{"show", "--workspace=/ws", "--json", "--", "epi_1"}) {
 		t.Fatalf("%q", got)
 	}

@@ -5,6 +5,20 @@ All notable changes to `episodes` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`episodes serve --mcp --http ADDR`: the MCP server over Streamable HTTP**
+  (change `http-transport`). The same tools, results and refusals as over
+  stdio, at `/mcp`, for clients in a hosted runtime. Requests need
+  `Authorization: Bearer <token>`, the token read from `--http-token-file`
+  or `EPISODES_HTTP_TOKEN`; without a token the server listens only on
+  loopback. `GET /healthz` answers without the token. Sessions share the
+  workspace one call at a time, each with its own client name as harness,
+  and a nameless session is recorded as `http`. Over HTTP, `hash_file` and
+  `content_file` must lie inside the workspace root. SIGTERM lets calls in
+  flight finish, for up to 30 s, and exits 0. Without `--http`, `serve
+  --mcp` is unchanged.
+
 ## [0.3.0] - 2026-11-21
 
 An MCP server and a Claude Desktop extension, and date filters in your zone.
