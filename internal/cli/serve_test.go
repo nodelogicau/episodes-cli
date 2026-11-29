@@ -59,7 +59,7 @@ func (e *env) serve(name string, conversation bool, flags ...string) *client {
 		}
 	}
 	a := &app{getenv: os.Getenv}
-	srv := a.newMCPServer(ws, author, harness, "", conversation)
+	srv := a.newMCPServer(ws, author, harness, "", conversation, false)
 	ctx := context.Background()
 	st, ct := sdk.NewInMemoryTransports()
 	ss, err := srv.SDK().Connect(ctx, st, nil)

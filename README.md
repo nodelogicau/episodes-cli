@@ -146,7 +146,7 @@ is still a UTC day, as the format says.
 | `validate` | Check every file, the index and every segment. Exits 4 on any error. |
 | `index [--check]` | Rebuild the root index from the files and write missing segments, or compare without writing. |
 | `version` | Print the version, the format (`episodes/0.1`) and the date of the link-relation snapshot. `--version` does the same. |
-| `serve --mcp` | Serve the workspace to an MCP client over stdio, exposing the format's reference tool set (see [MCP server](#mcp-server)). |
+| `serve --mcp` | Serve the workspace to an MCP client over stdio, or over Streamable HTTP with `--http`, exposing the format's reference tool set (see [MCP server](#mcp-server)). |
 
 Every writing verb takes `--author`, `--harness` and `--model`. These fall
 back to `EPISODES_AUTHOR`, `EPISODES_HARNESS` and `EPISODES_MODEL`, then to
@@ -173,7 +173,8 @@ takes from the clock, never to a value you supply.
 ## MCP server
 
 `episodes serve --mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io)
-server over stdio, bound to one workspace. It exposes the Episodes Format's
+server over stdio, or over Streamable HTTP with `--http` (see
+[Over HTTP](#over-http)), bound to one workspace. It exposes the Episodes Format's
 [Reference Tool Set](https://github.com/nodelogicau/episodes#reference-tool-set):
 
 | Group | Tools |
@@ -215,6 +216,51 @@ Calls run one at a time. A client configuration looks like this:
     }
   }
 }
+```
+
+### Over HTTP
+
+`episodes serve --mcp --http ADDR` serves the same tools over MCP
+[Streamable HTTP](https://modelcontextprotocol.io/specification/2025-06-18/basic/transports#streamable-http)
+at `/mcp`, for a client that cannot start the binary itself, such as an
+agent in a hosted runtime. `ADDR` is `host:port`; a bare `:8080` listens on
+every interface.
+
+- **A bearer token.** Every request to `/mcp` must carry
+  `Authorization: Bearer <token>`, or it gets 401. The token is the trimmed
+  contents of `--http-token-file`, else `EPISODES_HTTP_TOKEN`. It is never a
+  flag value, which would show in process listings.
+- **No token, loopback only.** Without a token the server listens only on
+  `127.0.0.1`, `::1` or `localhost`, and refuses any other address with a
+  usage error.
+- **`GET /healthz`** answers `{"status":"ok","version":"…"}` without the
+  token, for readiness probes. It reveals nothing about the workspace. Every
+  other path is 404.
+- **Sessions share the workspace**, one call at a time across all of them.
+  Each session's client name is its harness, unless one is bound. A session
+  whose client gives no name is recorded with the harness `http`, so a
+  remote write is never the person's own.
+- **Files stay inside the workspace.** Over HTTP, `hash_file` and
+  `content_file` must lie inside the workspace root once symlinks are
+  evaluated. An absolute path elsewhere, a `../` path or a symlink leading
+  out is refused as a usage error.
+- **Shutdown.** On SIGTERM or SIGINT the server stops accepting
+  connections, lets calls in flight finish for up to 30 seconds, and exits 0.
+- **TLS** is left to the platform or a proxy in front.
+
+The startup line on stderr names the version, the workspace, the address
+and whether a token is required; nothing is written to stdout. In a
+container:
+
+```dockerfile
+FROM alpine:3.20
+COPY episodes /usr/local/bin/episodes
+VOLUME /data
+EXPOSE 8080
+HEALTHCHECK CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
+# Supply EPISODES_HTTP_TOKEN from the platform's secrets, or mount a file
+# and pass --http-token-file /run/secrets/episodes-token.
+CMD ["episodes", "serve", "--mcp", "--http", ":8080", "--workspace", "/data"]
 ```
 
 ### Claude Desktop

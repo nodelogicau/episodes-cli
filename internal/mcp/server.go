@@ -32,14 +32,29 @@ type Options struct {
 	// ConversationTools lists conversation_start and conversation_turn
 	// (design D9).
 	ConversationTools bool
-	Run               Runner
+	// Remote marks a server reached over HTTP (change http-transport): files
+	// it reads must lie inside Root, and a nameless client's harness is
+	// RemoteHarness.
+	Remote bool
+	Run    Runner
 }
+
+// RemoteHarness is source.harness for a remote session whose handshake
+// names no client, so a remote write is never the person's own.
+const RemoteHarness = "http"
 
 // Server is one workspace served over MCP.
 type Server struct {
 	o   Options
 	mu  sync.Mutex // one call at a time (design D7)
 	srv *sdk.Server
+
+	// gm guards the shutdown gate: calls in flight, and whether new ones
+	// are refused.
+	gm       sync.Mutex
+	inflight int
+	closing  bool
+	idle     chan struct{}
 }
 
 // New builds a server with its tools and resources registered.
@@ -70,12 +85,67 @@ func (s *Server) Run(ctx context.Context, t sdk.Transport) error { return s.srv.
 const instructions = `Episodes records what happened, when, from whose standpoint, and where the record of it lives, one YAML file per episode. Episodes are never revised: observe and redact are the only changes to an existing file. Record, never interpret: an episode says what happened; a judgement about it belongs elsewhere. Recall (episode_list, episode_query) before recording a reference to content that may already be recorded. The author, harness and clock are bound by this server: no tool takes them. Every result equals the CLI's --json output for the same verb.`
 
 // exec runs one verb under the lock and returns its streams and exit code.
+// Once Shutdown has begun, it refuses to start another.
 func (s *Server) exec(args []string) (stdout, stderr []byte, code int) {
+	if !s.enter() {
+		return nil, []byte(`{"error":{"code":"runtime","message":"the server is shutting down"}}`), 1
+	}
+	defer s.leave()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var out, errb bytes.Buffer
 	code = s.o.Run(args, &out, &errb)
 	return out.Bytes(), errb.Bytes(), code
+}
+
+func (s *Server) enter() bool {
+	s.gm.Lock()
+	defer s.gm.Unlock()
+	if s.closing {
+		return false
+	}
+	s.inflight++
+	return true
+}
+
+func (s *Server) leave() {
+	s.gm.Lock()
+	defer s.gm.Unlock()
+	s.inflight--
+	if s.inflight == 0 && s.idle != nil {
+		close(s.idle)
+		s.idle = nil
+	}
+}
+
+// Drain refuses new calls and waits for those in flight to finish, or for
+// ctx to end.
+func (s *Server) Drain(ctx context.Context) error {
+	s.gm.Lock()
+	s.closing = true
+	var wait chan struct{}
+	if s.inflight > 0 {
+		wait = make(chan struct{})
+		s.idle = wait
+	}
+	s.gm.Unlock()
+	if wait == nil {
+		return nil
+	}
+	select {
+	case <-wait:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// CloseSessions closes every session, so that no stream holds a transport
+// open.
+func (s *Server) CloseSessions() {
+	for ss := range s.srv.Sessions() {
+		_ = ss.Close()
+	}
 }
 
 // verbArgs is a verb's full argument list: the verb, its flags, the bound
@@ -103,15 +173,21 @@ func (s *Server) verbArgs(req *sdk.CallToolRequest, d *Tool, b built) []string {
 	return args
 }
 
-// harness is the bound harness, else the connected client's name.
+// harness is the bound harness, else the connected client's name, else,
+// for a remote server, RemoteHarness.
 func (s *Server) harness(req *sdk.CallToolRequest) string {
 	if s.o.Harness != "" {
 		return s.o.Harness
 	}
 	if req != nil && req.Session != nil {
 		if p := req.Session.InitializeParams(); p != nil && p.ClientInfo != nil {
-			return strings.TrimSpace(p.ClientInfo.Name)
+			if n := strings.TrimSpace(p.ClientInfo.Name); n != "" {
+				return n
+			}
 		}
+	}
+	if s.o.Remote {
+		return RemoteHarness
 	}
 	return ""
 }
@@ -149,7 +225,7 @@ func result(stdout, stderr []byte, code int) *sdk.CallToolResult {
 
 // call runs a tool: build its arguments, run its verb, notify subscribers.
 func (s *Server) call(ctx context.Context, req *sdk.CallToolRequest, d *Tool, in any) *sdk.CallToolResult {
-	b, err := build(in, s.o.Root)
+	b, err := build(in, s.o.Root, s.o.Remote)
 	if err != nil {
 		return &sdk.CallToolResult{IsError: true, Content: []sdk.Content{&sdk.TextContent{Text: "usage: " + err.Error()}},
 			StructuredContent: map[string]any{"error": map[string]any{"code": "usage", "message": err.Error()}}}
