@@ -1,0 +1,100 @@
+name: Installer
+
+on:
+  pull_request:
+    paths: ["install.sh", ".github/workflows/installer.yml"]
+  push:
+    branches: [main]
+    paths: ["install.sh", ".github/workflows/installer.yml"]
+  schedule:
+    - cron: "17 6 * * 1"   # weekly: catch release-page or runner changes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -q && sudo apt-get install -y -q shellcheck
+      - run: shellcheck install.sh
+
+  install:
+    name: Install (${{ matrix.os }}, ${{ matrix.version }})
+    needs: shellcheck
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+        version: [latest, v0.3.0]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run installer
+        env:
+          EPISODES_INSTALL_DIR: ${{ runner.temp }}/bin
+          # the script treats "latest" as "resolve the latest release"
+          EPISODES_VERSION: ${{ matrix.version }}
+        run: sh install.sh
+      - name: Installed binary works
+        env:
+          VERSION: ${{ matrix.version }}
+        run: |
+          "${{ runner.temp }}/bin/episodes" version
+          if [ "${{ matrix.version }}" != latest ]; then
+            "${{ runner.temp }}/bin/episodes" version | grep -q "^episodes ${VERSION#v} " \
+              || { echo "expected episodes ${VERSION#v}"; exit 1; }
+          fi
+      - name: Checksum mismatch is refused
+        env:
+          EPISODES_INSTALL_DIR: ${{ runner.temp }}/bin2
+          EPISODES_VERSION: v0.3.0
+          EPISODES_REPO: nodelogicau/episodes-cli
+        run: |
+          # Simulate corruption by pointing the script at a tampered checksums file via a local mirror.
+          mkdir -p "${{ runner.temp }}/mirror/releases/download/v0.3.0"
+          cd "${{ runner.temp }}/mirror/releases/download/v0.3.0"
+          os=$(uname -s | tr '[:upper:]' '[:lower:]'); arch=$(uname -m); case "$arch" in x86_64) arch=amd64;; aarch64|arm64) arch=arm64;; esac
+          curl -fsSLO "https://github.com/nodelogicau/episodes-cli/releases/download/v0.3.0/episodes_0.3.0_${os}_${arch}.tar.gz"
+          printf '%s  %s\n' "0000000000000000000000000000000000000000000000000000000000000000" "episodes_0.3.0_${os}_${arch}.tar.gz" > checksums.txt
+          cd "${{ runner.temp }}/mirror" && (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 1
+          cd "$GITHUB_WORKSPACE"
+          if sed 's#https://github.com/${REPO}#http://127.0.0.1:8765#' install.sh | sh; then
+            echo "installer accepted a bad checksum"; exit 1
+          fi
+          test ! -e "${{ runner.temp }}/bin2/episodes"
+
+  # Minimal images without curl: BusyBox wget on Alpine, GNU wget on Debian.
+  wget:
+    name: Install with wget (${{ matrix.image }}, ${{ matrix.version }})
+    needs: shellcheck
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["alpine:3.20", "debian:stable-slim"]
+        version: [latest, v0.3.0]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Prepare image
+        run: |
+          if command -v apt-get >/dev/null; then
+            apt-get update -q && apt-get install -y -q --no-install-recommends wget ca-certificates
+          fi
+          ! command -v curl
+      - name: Run installer
+        env:
+          EPISODES_INSTALL_DIR: /opt/bin
+          EPISODES_VERSION: ${{ matrix.version }}
+        run: sh install.sh
+      - name: Installed binary works
+        env:
+          VERSION: ${{ matrix.version }}
+        run: |
+          /opt/bin/episodes version
+          if [ "$VERSION" != latest ]; then
+            /opt/bin/episodes version | grep -q "^episodes ${VERSION#v} "
+          fi
