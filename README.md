@@ -35,6 +35,27 @@ The cask installs the release archive for your platform, checked against
 its SHA-256 sum, and clears macOS's quarantine flag from the binary, since
 it is not signed or notarised.
 
+## Install with the script
+
+On Linux or macOS, including CI runners, containers and agent sandboxes:
+
+```sh
+curl -sSL https://raw.githubusercontent.com/nodelogicau/episodes-cli/main/install.sh | sh
+```
+
+The script downloads the release archive for your platform (amd64 or
+arm64), checks it against the release's `checksums.txt`, and never
+prompts. It installs to `/usr/local/bin` when it can, directly or through
+passwordless `sudo`, otherwise to `~/.local/bin`, and says where. It needs
+`curl` or `wget`, and `sha256sum` or `shasum`, so it also runs on Alpine's
+BusyBox. Set `EPISODES_VERSION=v0.3.0` to pin a release, or
+`EPISODES_INSTALL_DIR=…` to choose the directory. In a Dockerfile:
+
+```dockerfile
+RUN wget -qO- https://raw.githubusercontent.com/nodelogicau/episodes-cli/main/install.sh \
+      | EPISODES_VERSION=v0.3.0 EPISODES_INSTALL_DIR=/usr/local/bin sh
+```
+
 ## Install from a release
 
 Each [release](https://github.com/nodelogicau/episodes-cli/releases) has an
