@@ -5,17 +5,22 @@ All notable changes to `episodes` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-30
+
+The MCP server over Streamable HTTP, for hosted clients, and an install
+script for Linux and macOS.
+
 ### Added
 
-- **`install.sh`: a checksum-verified installer for Linux and macOS**, as
-  in `particulars` and `intentions`. `curl -sSL …/install.sh | sh` installs
+- **`install.sh`: a checksum-verified installer for Linux and macOS** (#37),
+  as in `particulars` and `intentions`. `curl -sSL …/install.sh | sh` installs
   the latest release, or the one `EPISODES_VERSION` names, to
   `/usr/local/bin` or `~/.local/bin`. It also works with `wget` alone, as on
   Alpine. A workflow checks it on Linux (amd64 and arm64), macOS, Alpine and
   Debian, and that a bad checksum is refused.
 
 - **`episodes serve --mcp --http ADDR`: the MCP server over Streamable HTTP**
-  (change `http-transport`). The same tools, results and refusals as over
+  (#36, change `http-transport`). The same tools, results and refusals as over
   stdio, at `/mcp`, for clients in a hosted runtime. Requests need
   `Authorization: Bearer <token>`, the token read from `--http-token-file`
   or `EPISODES_HTTP_TOKEN`; without a token the server listens only on
