@@ -687,7 +687,8 @@ type importer struct {
 
 // mintBatch gives every line an id in line order. A fixed clock (--now) gives
 // each line its own millisecond, ending at now, so ids stay ordered however
-// long the batch.
+// long the batch. On the clock these ids are provisional, for phase 1's
+// checks: remint replaces them under each chunk's lock.
 func (imp *importer) mintBatch() {
 	n := len(imp.lines)
 	for i, ln := range imp.lines {
@@ -700,6 +701,25 @@ func (imp *importer) mintBatch() {
 			ln.ep.ID = model.NewID()
 		}
 		imp.own[ln.ep.ID] = true
+	}
+}
+
+// remint gives a chunk's lines fresh ids from the clock, in line order,
+// while the caller holds the lock. An id minted before the lock could sort
+// before one another writer committed between chunks, so a reader resuming
+// after the newest id it saw would never see the chunk. Minting under the
+// lock keeps id order the order episodes are committed in. A fixed clock
+// (--now) keeps the ids mintBatch gave: it sets the minting instant on
+// purpose. The check that follows re-resolves @key references to the new ids.
+func (imp *importer) remint(part []int) {
+	if imp.fixed {
+		return
+	}
+	for _, i := range part {
+		ep := imp.lines[i].ep
+		delete(imp.own, ep.ID)
+		ep.ID = model.NewID()
+		imp.own[ep.ID] = true
 	}
 }
 
@@ -846,6 +866,7 @@ func (imp *importer) writeChunk(part []int) (stop bool, err error) {
 		return false, err
 	}
 	defer unlock()
+	imp.remint(part)
 	l, err := imp.ws.Scan()
 	if err != nil {
 		return false, err
