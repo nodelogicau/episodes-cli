@@ -183,6 +183,8 @@ func TestServeTools(t *testing.T) {
 		t.Fatalf("record: %v", m)
 	}
 	id := m["id"].(string)
+	// The note was minted on the clock: its month's directory is one that exists.
+	shard := filepath.Dir(filepath.Join(e.dir, filepath.FromSlash(m["path"].(string))))
 	if got := c.ok("episode_show", map[string]any{"id": id}); got["episode"].(map[string]any)["id"] != id {
 		t.Fatalf("show: %v", got)
 	}
@@ -219,7 +221,7 @@ func TestServeTools(t *testing.T) {
 		t.Fatalf("workspace_status: %v", got)
 	}
 	// An invalid workspace still reports.
-	bad := filepath.Join(e.dir, "episodes", "2026-11", "epi_broken.yaml")
+	bad := filepath.Join(shard, "epi_broken.yaml")
 	if err := os.WriteFile(bad, []byte("not: [valid"), 0o644); err != nil {
 		t.Fatal(err)
 	}
