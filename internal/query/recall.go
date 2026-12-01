@@ -47,12 +47,19 @@ type Filter struct {
 	Loc              *time.Location
 	Standpoint, Kind string
 	Container        string
+	// After, when set, keeps only canonical ids that sort after it by code
+	// point: recording order. A non-canonical id has no place in that order
+	// and never passes.
+	After string
 }
 
 // Match reports whether an entry passes the filter. The occurred interval
 // must overlap [since, until], each bound a date (the whole day in Loc) or
 // a date-time.
 func (f Filter) Match(e store.Entry) bool {
+	if f.After != "" && (e.ID <= f.After || !model.IsCanonicalID(e.ID)) {
+		return false
+	}
 	if f.Standpoint != "" && e.Standpoint != f.Standpoint {
 		return false
 	}

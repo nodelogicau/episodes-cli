@@ -16,7 +16,8 @@ Items 17 and 18 were raised on 2026-11-14 as
 [#35](https://github.com/nodelogicau/episodes/issues/35) and
 [#36](https://github.com/nodelogicau/episodes/issues/36). Items 19 to 23
 were found while implementing the reference tool set in change
-`add-mcp-server` (#32), and are not yet raised upstream.
+`add-mcp-server` (#32), and are not yet raised upstream. Item 24 comes
+from change `list-after` (#39), and is not yet raised either.
 
 | # | Topic | Status |
 |---|---|---|
@@ -43,6 +44,7 @@ were found while implementing the reference tool set in change
 | 21 | What a relative `hash_file` or `content_file` is relative to | open, not yet raised |
 | 22 | Whether an invalid workspace's `validate` report is a tool error | open, not yet raised |
 | 23 | The client's name as the harness | open, not yet raised |
+| 24 | `episode_list` takes `after`, which the set does not list | open, not yet raised |
 
 ---
 
@@ -394,3 +396,23 @@ particulars-cli do the same.
 **Proposal.** Allow the harness to come from the session's own
 identification as well as from configuration, as long as no call can set
 it.
+
+## 24. `episode_list` takes `after`, which the set does not list
+
+**What the draft says.** The Reference Tool Set lists `episode_list`'s
+parameters, and has no way to resume a listing from a position.
+
+**What we decided.** `list --after <id>`, and `after` on `episode_list`,
+list only the episodes whose id sorts after a canonical id, in id order. Ids
+are UUIDv7s minted under the workspace lock, so for one writer that is
+recording order. A watcher keeping only the last id it saw can then process
+every new episode once, including one recorded late with an earlier
+occurred time, which a cursor on occurred time would miss. The cursor must
+be canonical; ids with no minting instant are never listed with it, because
+they have no place in that order. The executive's background loops need it
+over the remote transport.
+
+**Proposal.** List `after?` on `episode_list`: an id after which, in the
+order ids were minted, episodes are listed, ordered by id. Say that the
+order holds for one clock, and that a reader resuming from it should
+re-read an overlap when several writers share a workspace.

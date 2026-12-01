@@ -161,7 +161,7 @@ is still a UTC day, as the format says.
 | `observe <id>` | Write `source_status` on a reference episode, either from `--state` or by hashing `--content-file`, or by comparing `--version`. |
 | `redact <id> --fields … --reason …` | Remove fields from the closed set and write the `redacted` block. Redacting `content.ref` also removes `content.uid`, `content.version`, `content.hash` and `links`, so the tombstone no longer says where the content is, and the result names what it added. It is irreversible and never cascades, and every result says that git history still holds the text. |
 | `show <id> [--children]` | Print an episode, located by the path its id derives (the index is never read). |
-| `list` | Filter by occurred interval (`--since`, `--until`; a date alone is a day in your zone, see above), `--standpoint`, `--kind` and `--container`, ordered by when episodes occurred (`--by recorded` orders by id). With `--container`, the default order is the container's own: by `ordinal`, then by id, with children that have no `ordinal` last. `--ndjson` streams one episode per line instead (see [Streaming](#streaming-list---ndjson)). |
+| `list` | Filter by occurred interval (`--since`, `--until`; a date alone is a day in your zone, see above), `--standpoint`, `--kind` and `--container`, ordered by when episodes occurred (`--by recorded` orders by id). `--after <id>` lists only episodes recorded after an id, for resuming from a cursor (see [Resuming after an episode](#resuming-after-an-episode-list---after)). With `--container`, the default order is the container's own: by `ordinal`, then by id, with children that have no `ordinal` last. `--ndjson` streams one episode per line instead (see [Streaming](#streaming-list---ndjson)). |
 | `query <text>` | Find episodes whose `label` or inline text contains any of the query's terms, under Unicode case folding, or whose `content.uid` equals a term exactly. There is no model, cache or index (see [Recall by query](#recall-by-query)). Takes `list`'s filters, plus `--participant` and `--limit`. |
 | `thread <container>` | Print the children in ordinal order, each with its standpoint, time and text. A withdrawn turn keeps its place. |
 | `validate` | Check every file, the index and every segment. Exits 4 on any error. |
@@ -429,6 +429,38 @@ not the episodes, until they are sorted.
   withdrawn episodes too.** The index can't tell them apart, since it holds
   neither `content.mode` nor `redacted`. Use `--fields full` when withdrawn
   episodes must be left out.
+
+## Resuming after an episode (`list --after`)
+
+A watcher that processes every new episode once needs only the last id it
+saw. `list --after <id>` lists the episodes recorded after that id, in
+recording order, and `episode_list` takes the same filter as `after`:
+
+```sh
+episodes list --after epi_0193… --limit 100 --json
+```
+
+- Ids are `epi_` and a UUIDv7 minted under the workspace lock, so for one
+  writer the ids that sort after the cursor are exactly the episodes
+  committed after it. That includes a backfill, an `import`, or a note about
+  yesterday, which a cursor on occurred time would miss.
+- `--after` implies `--by recorded`, also with `--container`. Any other
+  `--by` is refused.
+- `--limit` applies after ordering. Page with `--after <last id of the
+  page>`; a page shorter than `--limit` ends the pass.
+- The cursor must be a canonical id (`epi_` and a lowercase UUIDv7), but need
+  not name an episode in the workspace. Episodes with other ids, under
+  `legacy/`, are never listed with `--after`.
+- It combines with the other filters, `--include-withdrawn` and `--ndjson`,
+  and reads no month before the cursor's.
+
+A cursor sees **new** episodes only. Withdrawing or observing an episode
+already passed changes it in place, under the same id; watchers learn of
+those from the notifications sent after `observe` and `redact`. Ids follow
+the clock of the writer that minted them, so with several writers per
+workspace, or episodes recorded with an earlier `--now`, an id can land
+behind a cursor. Re-reading a few seconds behind the cursor covers that:
+processing an episode twice is harmless where skipping one is not.
 
 ## Workspace discovery
 
