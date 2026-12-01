@@ -153,7 +153,7 @@ func (a *app) showCmd() *cobra.Command {
 }
 
 func (a *app) listCmd() *cobra.Command {
-	var since, until, tz, standpoint, kind, container, by, fields string
+	var since, until, tz, standpoint, kind, container, after, by, fields string
 	var withdrawn, ndjson bool
 	var limit int
 	cmd := &cobra.Command{
@@ -167,6 +167,16 @@ the container's order, by ordinal, then by id, with children that have no
 ordinal last. Withdrawn episodes are left out unless
 --include-withdrawn. An empty result says only that no episodes were found:
 a workspace is not an exhaustive record.
+
+--after <id> lists only episodes recorded after <id>, in recording order:
+ids that sort after it by code point, which implies --by recorded (another
+--by is refused). <id> must be a canonical id (epi_ and a lowercase UUIDv7),
+but need not name an episode here; episodes with other ids are never
+listed with it. --limit applies after ordering, so a watcher pages with
+--after <last id seen> until a page comes back short. It sees new episodes
+only: a withdrawal or observation of an episode already passed does not
+move it. Ids follow one writer's clock; with several writers, or episodes
+recorded with an earlier --now, re-read a few seconds behind the cursor.
 
 A --since or --until given as a date alone is a day in your zone: --tz, then
 $` + EnvZone + `, then the workspace's defaults.zone, then UTC (never the host's).
@@ -194,6 +204,15 @@ withdrawn episode from any other, and lists withdrawn episodes too. Use
 			case fields != "full" && fields != "index":
 				return usageErr("--fields must be full or index")
 			}
+			if after != "" {
+				switch {
+				case !model.IsCanonicalID(after):
+					return usageErr("--after takes a canonical episode id (epi_ and a lowercase UUIDv7); %q has no place in recording order", after)
+				case by != "" && by != "recorded":
+					return usageErr("--after lists in recording order; drop --by %s, or give --by recorded", by)
+				}
+				by = "recorded"
+			}
 			if by == "" {
 				by = "occurred"
 				switch {
@@ -217,6 +236,7 @@ withdrawn episode from any other, and lists withdrawn episodes too. Use
 			if err != nil {
 				return err
 			}
+			f.After = after
 			l, err := ws.Scan()
 			if err != nil {
 				return err
@@ -224,13 +244,8 @@ withdrawn episode from any other, and lists withdrawn episodes too. Use
 			if ndjson {
 				return a.listNDJSON(ws, l, f, by, fields == "index", withdrawn, limit)
 			}
-			var entries []store.Entry
-			if container != "" {
-				entries = childEntries(ws, l, container)
-			} else {
-				entries = ws.Entries(l, 0, false)
-			}
-			eps := recall(ws, l, entries, f)
+			minMonth, hasMin := listFrom(f)
+			eps := recall(ws, l, ws.Entries(l, minMonth, hasMin), f)
 			byID := map[string]*model.Episode{}
 			for _, ep := range eps {
 				byID[ep.ID] = ep
@@ -280,12 +295,26 @@ withdrawn episode from any other, and lists withdrawn episodes too. Use
 	cmd.Flags().StringVar(&standpoint, "standpoint", "", "only episodes from this standpoint")
 	cmd.Flags().StringVar(&kind, "kind", "", "only episodes of this kind")
 	cmd.Flags().StringVar(&container, "container", "", "only episodes in this container")
+	cmd.Flags().StringVar(&after, "after", "", "only episodes recorded after this id, in recording order (implies --by recorded)")
 	cmd.Flags().BoolVar(&withdrawn, "include-withdrawn", false, "include inline episodes whose text was redacted")
 	cmd.Flags().StringVar(&by, "by", "", "order by occurred (the start instant), recorded (id), or ordinal (within --container: ordinal, then id); default occurred, or ordinal with --container")
 	cmd.Flags().IntVar(&limit, "limit", 0, "at most this many")
 	cmd.Flags().BoolVar(&ndjson, "ndjson", false, "stream one JSON object per episode per line (not with --json); default order --by recorded")
 	cmd.Flags().StringVar(&fields, "fields", "", "with --ndjson: full (whole episodes, the default) or index (the seven indexed fields and path, no file opened that the index covers, withdrawn episodes included)")
 	return cmd
+}
+
+// listFrom is the earliest month list reads: the container's, since
+// children are minted after it, or the cursor's, since nothing recorded
+// after it was minted earlier, whichever is later. ok is false when neither
+// gives a month, and every month is read.
+func listFrom(f query.Filter) (month int, ok bool) {
+	for _, id := range []string{f.Container, f.After} {
+		if m, has := store.IDMonth(id); has && (!ok || m > month) {
+			month, ok = m, true
+		}
+	}
+	return month, ok
 }
 
 // indexItem is one index entry as list --ndjson --fields index writes it.
@@ -333,10 +362,7 @@ func (a *app) listNDJSON(ws *store.Workspace, l *store.Listing, f query.Filter, 
 		}
 		return nil
 	}
-	minMonth, hasMin := 0, false
-	if f.Container != "" {
-		minMonth, hasMin = store.IDMonth(f.Container)
-	}
+	minMonth, hasMin := listFrom(f)
 	type held struct {
 		e    store.Entry
 		file store.FileRef

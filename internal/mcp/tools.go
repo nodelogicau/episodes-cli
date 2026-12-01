@@ -179,6 +179,7 @@ type filterFields struct {
 type listIn struct {
 	filterFields
 	IncludeWithdrawn bool   `json:"include_withdrawn,omitempty" flag:"include-withdrawn" jsonschema:"include inline episodes whose text was redacted"`
+	After            string `json:"after,omitempty" flag:"after" jsonschema:"only episodes recorded after this canonical id, in recording order (implies by recorded); page with the last id seen"`
 	By               string `json:"by,omitempty" flag:"by" jsonschema:"occurred (default), recorded (id), or ordinal (with container)"`
 	Limit            *int   `json:"limit,omitempty" flag:"limit" jsonschema:"at most this many"`
 }
@@ -224,7 +225,7 @@ var toolDefs = []Tool{
 		Required:    []string{"id"},
 		Description: "One episode, located by the path its id derives; with children, the episodes it contains, in order. Results equal `episodes show --json`."}),
 	def[listIn](Tool{Name: "episode_list", Verb: []string{"list"}, Annotations: readOnly,
-		Description: "Episodes filtered by when they occurred, whose they are, their kind and their container, ordered by when they occurred. Withdrawn episodes only with include_withdrawn. An empty result says only that none were found. Results equal `episodes list --json`."}),
+		Description: "Episodes filtered by when they occurred, whose they are, their kind and their container, ordered by when they occurred. With after, only episodes recorded after that id, in recording order, for resuming from a cursor. Withdrawn episodes only with include_withdrawn. An empty result says only that none were found. Results equal `episodes list --json`."}),
 	def[queryIn](Tool{Name: "episode_query", Verb: []string{"query"}, Annotations: readOnly,
 		Required:    []string{"text"},
 		Description: "Episodes whose label or inline text contains any of the query's terms, under Unicode case folding, or whose content.uid equals a term exactly. No model. Each result carries resolution (uid or lexical). Never returns a withdrawn episode. Results equal `episodes query --json`."}),

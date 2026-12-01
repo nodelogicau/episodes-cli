@@ -5,6 +5,16 @@ All notable changes to `episodes` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`list --after <id>`: resume after an episode in recording order** (#39,
+  change `list-after`). Lists only the episodes whose id sorts after the
+  cursor, which implies `--by recorded`, so a watcher keeping only the last
+  id it saw misses no episode recorded later, backfills included. `--limit`
+  pages with `--after <last id>`. The cursor must be a canonical id but need
+  not exist; episodes with legacy ids are never listed with it. Months
+  before the cursor's are not read. `episode_list` takes `after` too.
+
 ### Fixed
 
 - **`import` mints ids under each chunk's lock** (#39). Ids were minted for
