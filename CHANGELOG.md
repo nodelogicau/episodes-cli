@@ -5,10 +5,15 @@ All notable changes to `episodes` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
+Resuming a listing after an episode, for agents that watch a workspace, and
+ids from `import` that keep recording order.
+
 ### Added
 
-- **`list --after <id>`: resume after an episode in recording order** (#39,
-  change `list-after`). Lists only the episodes whose id sorts after the
+- **`list --after <id>`: resume after an episode in recording order** (#42,
+  #39, change `list-after`). Lists only the episodes whose id sorts after the
   cursor, which implies `--by recorded`, so a watcher keeping only the last
   id it saw misses no episode recorded later, backfills included. `--limit`
   pages with `--after <last id>`. The cursor must be a canonical id but need
@@ -17,7 +22,7 @@ All notable changes to `episodes` are recorded here. The format follows
 
 ### Fixed
 
-- **`import` mints ids under each chunk's lock** (#39). Ids were minted for
+- **`import` mints ids under each chunk's lock** (#40). Ids were minted for
   the whole batch before any chunk was written, so an episode another writer
   recorded between chunks sorted after the chunks still to come. Id order is
   now the order episodes are committed in, which a reader resuming after the
