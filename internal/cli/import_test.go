@@ -414,6 +414,71 @@ func TestImportConcurrentRecord(t *testing.T) {
 	}
 }
 
+// On the clock, each chunk's ids are minted under its lock, so an episode
+// another writer commits between chunks sorts after the chunks before it and
+// before the chunks after it: id order is commit order, and a reader resuming
+// after the newest id it saw misses nothing. @key references resolve to the
+// ids written, within a chunk and across chunks.
+func TestImportMintsUnderChunkLock(t *testing.T) {
+	defer func(n int, f func(int)) { importChunkSize, importBeforeChunk = n, f }(importChunkSize, importBeforeChunk)
+	importChunkSize = 2
+	e := newEnv(t)
+	var between string
+	importBeforeChunk = func(chunk int) {
+		if chunk == 1 {
+			between = e.ok("record", "inline", "--kind", "note", "--standpoint", ada, "--text", "between")["id"].(string)
+		}
+	}
+	link := func(key string) map[string]any {
+		return map[string]any{"links": []any{map[string]any{"rel": "related", "href": "@" + key}}}
+	}
+	recs := []map[string]any{
+		noteRec(map[string]any{"@key": "a"}),
+		noteRec(nil),
+		noteRec(link("a")), // chunk 1 names chunk 0
+		noteRec(map[string]any{"@key": "d"}),
+		noteRec(link("d")), // chunk 2 names chunk 1
+		noteRec(nil),
+	}
+	r := e.runIn(importLines(recs...), "import")
+	if r.code != 0 {
+		t.Fatalf("import: exit %d\n%s%s", r.code, r.out, r.err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal([]byte(r.out), &m); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for n := 1; n <= len(recs); n++ {
+		l := lineAt(m, n)
+		if l["status"] != "written" {
+			t.Fatalf("line %d: %v", n, l)
+		}
+		got = append(got, l["id"].(string))
+	}
+	for i := 1; i < len(got); i++ {
+		if got[i-1] >= got[i] {
+			t.Fatalf("ids out of line order: %v", got)
+		}
+	}
+	if got[1] >= between || between >= got[2] {
+		t.Fatalf("record between chunks %s does not sort between chunk 0 %v and chunk 1 %v", between, got[:2], got[2:])
+	}
+	for _, c := range []struct{ line, target int }{{3, 1}, {5, 4}} {
+		ep := e.ok("show", got[c.line-1])["episode"].(map[string]any)
+		href := ep["links"].([]any)[0].(map[string]any)["href"]
+		if href != got[c.target-1] {
+			t.Fatalf("line %d links %v, want line %d's id %s", c.line, href, c.target, got[c.target-1])
+		}
+	}
+	if r := e.run("index", "--check"); r.code != 0 {
+		t.Fatalf("index drift: %s", r.out)
+	}
+	if r := e.run("validate"); r.code != 0 {
+		t.Fatalf("validate: %s", r.out)
+	}
+}
+
 // import 4.4: an ordinal grabbed between chunks fails the recheck; under
 // stop the chunks already written are reported and nothing more is written.
 func TestImportRecheckFailure(t *testing.T) {

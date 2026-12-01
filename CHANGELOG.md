@@ -5,6 +5,14 @@ All notable changes to `episodes` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **`import` mints ids under each chunk's lock** (#39). Ids were minted for
+  the whole batch before any chunk was written, so an episode another writer
+  recorded between chunks sorted after the chunks still to come. Id order is
+  now the order episodes are committed in, which a reader resuming after the
+  newest id it saw relies on. With `--now`, ids keep their fixed instants.
+
 ## [0.4.0] - 2026-11-30
 
 The MCP server over Streamable HTTP, for hosted clients, and an install
