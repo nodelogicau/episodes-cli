@@ -161,7 +161,7 @@ is still a UTC day, as the format says.
 | `observe <id>` | Write `source_status` on a reference episode, either from `--state` or by hashing `--content-file`, or by comparing `--version`. |
 | `redact <id> --fields … --reason …` | Remove fields from the closed set and write the `redacted` block. Redacting `content.ref` also removes `content.uid`, `content.version`, `content.hash` and `links`, so the tombstone no longer says where the content is, and the result names what it added. It is irreversible and never cascades, and every result says that git history still holds the text. |
 | `show <id> [--children]` | Print an episode, located by the path its id derives (the index is never read). |
-| `list` | Filter by occurred interval (`--since`, `--until`; a date alone is a day in your zone, see above), `--standpoint`, `--kind` and `--container`, ordered by when episodes occurred (`--by recorded` orders by id). `--after <id>` lists only episodes recorded after an id, for resuming from a cursor (see [Resuming after an episode](#resuming-after-an-episode-list---after)). With `--container`, the default order is the container's own: by `ordinal`, then by id, with children that have no `ordinal` last. `--ndjson` streams one episode per line instead (see [Streaming](#streaming-list---ndjson)). |
+| `list` | Filter by occurred interval (`--since`, `--until`; a date alone is a day in your zone, see above), `--standpoint`, `--kind` and `--container`, ordered by when episodes occurred (`--by recorded` orders by id). `--after <id>` lists only episodes recorded after an id, for resuming from a cursor (see [Resuming after an episode](#resuming-after-an-episode-list---after)). Withdrawn episodes are left out; `--include-withdrawn` lists each as a placeholder of the fields that cannot be redacted. With `--container`, the default order is the container's own: by `ordinal`, then by id, with children that have no `ordinal` last. `--ndjson` streams one episode per line instead (see [Streaming](#streaming-list---ndjson)). |
 | `query <text>` | Find episodes whose `label` or inline text contains any of the query's terms, under Unicode case folding, or whose `content.uid` equals a term exactly. There is no model, cache or index (see [Recall by query](#recall-by-query)). Takes `list`'s filters, plus `--participant` and `--limit`. |
 | `thread <container>` | Print the children in ordinal order, each with its standpoint, time and text. A withdrawn turn keeps its place. |
 | `validate` | Check every file, the index and every segment. Exits 4 on any error. |
@@ -421,7 +421,12 @@ not the episodes, until they are sorted.
 
 - `--fields full` (default) writes whole episodes. Each file is parsed and
   written as it is reached, and withdrawn episodes are left out unless
-  `--include-withdrawn` is given.
+  `--include-withdrawn` is given. A withdrawn episode is then written as a
+  placeholder, as `list --include-withdrawn` shows it everywhere: the fields
+  that cannot be redacted (`id`, `kind`, `occurred`, `container`, `ordinal`,
+  `standpoint`, `timestamp`), `path`, and `withdrawn: true`. A kept `label`,
+  `participants`, `place` and `links` are left out, since a later redaction
+  could remove them.
 - `--fields index` writes only the seven indexed fields (`id`, `kind`,
   `occurred`, `container`, `ordinal`, `standpoint`, `timestamp`) and `path`.
   It opens no episode file the index already covers, and parses only the
