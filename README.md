@@ -48,12 +48,12 @@ arm64), checks it against the release's `checksums.txt`, and never
 prompts. It installs to `/usr/local/bin` when it can, directly or through
 passwordless `sudo`, otherwise to `~/.local/bin`, and says where. It needs
 `curl` or `wget`, and `sha256sum` or `shasum`, so it also runs on Alpine's
-BusyBox. Set `EPISODES_VERSION=v0.5.0` to pin a release, or
+BusyBox. Set `EPISODES_VERSION=v0.6.0` to pin a release, or
 `EPISODES_INSTALL_DIR=…` to choose the directory. In a Dockerfile:
 
 ```dockerfile
 RUN wget -qO- https://raw.githubusercontent.com/nodelogicau/episodes-cli/main/install.sh \
-      | EPISODES_VERSION=v0.5.0 EPISODES_INSTALL_DIR=/usr/local/bin sh
+      | EPISODES_VERSION=v0.6.0 EPISODES_INSTALL_DIR=/usr/local/bin sh
 ```
 
 ## Install from a release
@@ -63,7 +63,7 @@ archive for darwin, linux and windows on amd64 and arm64, and a
 `checksums.txt` of their SHA-256 sums. On macOS or Linux:
 
 ```sh
-VERSION=0.5.0
+VERSION=0.6.0
 OS=darwin           # or linux
 ARCH=arm64          # or amd64
 ARCHIVE=episodes_${VERSION}_${OS}_${ARCH}.tar.gz
