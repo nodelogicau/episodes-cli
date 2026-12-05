@@ -22,6 +22,16 @@ All notable changes to `episodes` are recorded here. The format follows
   - `serve` now needs `--mcp` or `--api`, and `--api` needs `--http`. An
     episodes-cli extension, not part of the Episodes Format.
 
+### Changed
+
+- **`list --include-withdrawn` shows a withdrawn episode as a placeholder**
+  (change `withdrawn-placeholder`): only the fields that cannot be redacted
+  (`id`, `kind`, `occurred`, `container`, `ordinal`, `standpoint`,
+  `timestamp`), `path`, and `withdrawn: true`, in text, `--json`, `--ndjson`
+  and `episode_list`. A kept `label`, `participants`, `place` and `links` are
+  no longer shown, as the format's *out of recall* now requires
+  (nodelogicau/episodes#31).
+
 ## [0.5.0] - 2026-12-01
 
 Resuming a listing after an episode, for agents that watch a workspace, and

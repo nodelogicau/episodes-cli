@@ -55,8 +55,23 @@ func occurredJSON(o model.Occurred) map[string]any {
 	return m
 }
 
-// listItem is one recalled episode in a list.
+// withdrawnItem is the placeholder recall shows for a withdrawn episode: the
+// seven fields that cannot be redacted, which the index already holds, and
+// path, marked withdrawn. A kept label, participants, place and links are
+// left out, since a later redaction could remove them (the format's *Out of
+// recall*).
+func withdrawnItem(ep *model.Episode) map[string]any {
+	m := indexItem(store.EntryFor(ep), store.RelPath(ep.ID))
+	m["withdrawn"] = true
+	return m
+}
+
+// listItem is one recalled episode in a list; a withdrawn one is its
+// placeholder.
 func listItem(ep *model.Episode) map[string]any {
+	if ep.Withdrawn() {
+		return withdrawnItem(ep)
+	}
 	m := map[string]any{
 		"id": ep.ID, "kind": ep.Kind, "occurred": occurredJSON(ep.Occurred),
 		"standpoint": ep.Standpoint, "timestamp": ep.Timestamp, "path": store.RelPath(ep.ID),
@@ -70,9 +85,6 @@ func listItem(ep *model.Episode) map[string]any {
 	}
 	if ep.Ordinal != nil {
 		m["ordinal"] = *ep.Ordinal
-	}
-	if ep.Withdrawn() {
-		m["withdrawn"] = true
 	}
 	if ep.Tombstone() {
 		m["tombstone"] = true
@@ -95,7 +107,7 @@ func listLine(w io.Writer, ep *model.Episode) {
 		marks += " [source " + ep.SourceStatus.State + "]"
 	}
 	label := ""
-	if ep.Label != "" {
+	if ep.Label != "" && !ep.Withdrawn() {
 		label = "  " + ep.Label
 	}
 	fmt.Fprintf(w, "%s  %-12s %s  %s%s%s\n", ep.Occurred.Start, ep.Kind, ep.Standpoint, ep.ID, marks, label)

@@ -165,7 +165,9 @@ taken as the whole day, or a date-time), filtered by --standpoint, --kind and
 order they were recorded in). With --container the default is --by ordinal:
 the container's order, by ordinal, then by id, with children that have no
 ordinal last. Withdrawn episodes are left out unless
---include-withdrawn. An empty result says only that no episodes were found:
+--include-withdrawn, which lists each as a placeholder: id, kind, occurred,
+container, ordinal, standpoint, timestamp and path, marked withdrawn, and
+nothing that could still be redacted, such as a kept label. An empty result says only that no episodes were found:
 a workspace is not an exhaustive record.
 
 --after <id> lists only episodes recorded after <id>, in recording order:
@@ -296,7 +298,7 @@ withdrawn episode from any other, and lists withdrawn episodes too. Use
 	cmd.Flags().StringVar(&kind, "kind", "", "only episodes of this kind")
 	cmd.Flags().StringVar(&container, "container", "", "only episodes in this container")
 	cmd.Flags().StringVar(&after, "after", "", "only episodes recorded after this id, in recording order (implies --by recorded)")
-	cmd.Flags().BoolVar(&withdrawn, "include-withdrawn", false, "include inline episodes whose text was redacted")
+	cmd.Flags().BoolVar(&withdrawn, "include-withdrawn", false, "include inline episodes whose text was redacted, each as a placeholder of the fields that cannot be redacted")
 	cmd.Flags().StringVar(&by, "by", "", "order by occurred (the start instant), recorded (id), or ordinal (within --container: ordinal, then id); default occurred, or ordinal with --container")
 	cmd.Flags().IntVar(&limit, "limit", 0, "at most this many")
 	cmd.Flags().BoolVar(&ndjson, "ndjson", false, "stream one JSON object per episode per line (not with --json); default order --by recorded")
@@ -350,10 +352,14 @@ func (a *app) listNDJSON(ws *store.Workspace, l *store.Listing, f query.Filter, 
 			if ld.Err != nil || ld.Episode.ID != e.ID || !f.Match(store.EntryFor(ld.Episode)) {
 				return nil
 			}
-			if ld.Episode.Withdrawn() && !withdrawn {
-				return nil
+			item := episodeJSON(ld.Episode)
+			if ld.Episode.Withdrawn() {
+				if !withdrawn {
+					return nil
+				}
+				item = withdrawnItem(ld.Episode)
 			}
-			if err := enc.Encode(episodeJSON(ld.Episode)); err != nil {
+			if err := enc.Encode(item); err != nil {
 				return err
 			}
 		}
