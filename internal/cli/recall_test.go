@@ -1,8 +1,10 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -108,6 +110,65 @@ func TestWithdrawnExcluded(t *testing.T) {
 	items := e.ok("list", "--kind", "note", "--include-withdrawn")["episodes"].([]any)
 	if len(items) != 1 || items[0].(map[string]any)["withdrawn"] != true {
 		t.Fatal(items)
+	}
+}
+
+// recall spec: A withdrawn episode listed. With --include-withdrawn, list
+// shows a placeholder of the fields that cannot be redacted, leaving out a
+// kept label and everything else that could still be redacted, on every
+// output path.
+func TestWithdrawnPlaceholder(t *testing.T) {
+	e := newEnv(t)
+	earlier := e.note("2026-11-07T02:00:00Z")
+	id := e.note("2026-11-07T03:00:00Z", "--text", "secret", "--label", "kept label",
+		"--participant", jane, "--place", "geo:-37.8,145.0", "--link", "related="+earlier)
+	e.ok("redact", id, "--fields", "content.text", "--reason", "r", "--now", "2026-11-07T04:00:00Z")
+	want := "id kind occurred path standpoint timestamp withdrawn"
+	keys := func(m map[string]any) string {
+		var ks []string
+		for k := range m {
+			ks = append(ks, k)
+		}
+		sort.Strings(ks)
+		return strings.Join(ks, " ")
+	}
+	clean := func(what, s string) {
+		t.Helper()
+		for _, leak := range []string{"secret", "kept label", jane, "geo:", earlier} {
+			if strings.Contains(s, leak) {
+				t.Fatalf("%s shows %q: %s", what, leak, s)
+			}
+		}
+	}
+
+	m := e.ok("list", "--include-withdrawn", "--after", earlier)
+	items := m["episodes"].([]any)
+	if len(items) != 1 {
+		t.Fatal(items)
+	}
+	it := items[0].(map[string]any)
+	if keys(it) != want || it["id"] != id || it["withdrawn"] != true || it["path"] != store.RelPath(id) {
+		t.Fatalf("json placeholder: %v", it)
+	}
+	data, _ := json.Marshal(m)
+	clean("list --json", string(data))
+
+	r := execute(t, "", "list", "--include-withdrawn", "--workspace", e.dir)
+	if !strings.Contains(r.out, id+" [withdrawn]") {
+		t.Fatal(r.out)
+	}
+	clean("list", strings.ReplaceAll(r.out, earlier+"\n", "\n"))
+
+	rows := e.listNDJSON("--include-withdrawn", "--after", earlier)
+	if len(rows) != 1 || keys(rows[0]) != want || rows[0]["id"] != id {
+		t.Fatalf("ndjson placeholder: %v", rows)
+	}
+	data, _ = json.Marshal(rows)
+	clean("list --ndjson", string(data))
+
+	got := e.serve("test-client", false).ok("episode_list", map[string]any{"include_withdrawn": true, "after": earlier})
+	if keys(got["episodes"].([]any)[0].(map[string]any)) != want {
+		t.Fatalf("episode_list placeholder: %v", got)
 	}
 }
 

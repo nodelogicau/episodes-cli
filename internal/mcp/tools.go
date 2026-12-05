@@ -178,7 +178,7 @@ type filterFields struct {
 
 type listIn struct {
 	filterFields
-	IncludeWithdrawn bool   `json:"include_withdrawn,omitempty" flag:"include-withdrawn" jsonschema:"include inline episodes whose text was redacted"`
+	IncludeWithdrawn bool   `json:"include_withdrawn,omitempty" flag:"include-withdrawn" jsonschema:"include inline episodes whose text was redacted, each as a placeholder of the fields that cannot be redacted"`
 	After            string `json:"after,omitempty" flag:"after" jsonschema:"only episodes recorded after this canonical id, in recording order (implies by recorded); page with the last id seen"`
 	By               string `json:"by,omitempty" flag:"by" jsonschema:"occurred (default), recorded (id), or ordinal (with container)"`
 	Limit            *int   `json:"limit,omitempty" flag:"limit" jsonschema:"at most this many"`

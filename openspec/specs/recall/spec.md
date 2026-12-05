@@ -71,11 +71,15 @@ A `--since` or `--until` given as a date alone SHALL be reckoned in the reader's
 - **THEN** turns 1 and 3 are printed with their text, and position 2 shows a placeholder with no text
 
 ### Requirement: Withdrawn and tombstoned episodes
-`list` SHALL leave out inline episodes whose `content.text` is redacted unless given `--include-withdrawn`. A reference episode whose `content.ref` is redacted SHALL be listed and marked as a tombstone. No verb SHALL output a redacted field.
+`list` SHALL leave out inline episodes whose `content.text` is redacted unless given `--include-withdrawn`. With it, `list` SHALL show each such episode as a placeholder carrying only the fields that cannot be redacted (`id`, `kind`, `occurred`, `container`, `ordinal`, `standpoint` and `timestamp`), its `path`, and `withdrawn: true`, and SHALL NOT show its `label`, `participants`, `place`, `links` or any other field, whether kept or redacted. A reference episode whose `content.ref` is redacted SHALL be listed and marked as a tombstone. No verb SHALL output a redacted field.
 
 #### Scenario: Withdrawn excluded
 - **WHEN** a note's text is redacted and `list --kind note` is run
 - **THEN** the note is not listed, and it is listed with `--include-withdrawn`
+
+#### Scenario: A withdrawn episode listed
+- **WHEN** a note with a label and a participant has its text redacted, and `list --include-withdrawn` is run, with `--json`, `--ndjson`, or as `episode_list` with `include_withdrawn`
+- **THEN** the note is listed with only `id`, `kind`, `occurred`, `standpoint`, `timestamp`, `path` and `withdrawn`, and neither its label nor its participant appears
 
 ### Requirement: Absence is not reported as evidence
 No verb SHALL report that something did not happen. An empty result SHALL be reported only as no episodes found.
@@ -85,7 +89,7 @@ No verb SHALL report that something did not happen. An empty result SHALL be rep
 - **THEN** the result is an empty list with no statement about what happened in that interval
 
 ### Requirement: Stream episodes as NDJSON
-`episodes list --ndjson [--fields full|index]` SHALL write one JSON object per episode per line. It SHALL NOT be combined with `--json`. `--fields full` (the default) SHALL write whole episodes, leaving out withdrawn ones unless `--include-withdrawn`. `--fields index` SHALL write exactly the seven indexed fields and `path`, SHALL parse no episode file the index already covers, and SHALL NOT filter out withdrawn episodes, because the index cannot tell them apart. Both SHALL follow *Recall is never wrong for a stale index*. With `--ndjson`, the default order SHALL be `--by recorded`. Memory SHALL grow with the number of entries, not with the size of their content.
+`episodes list --ndjson [--fields full|index]` SHALL write one JSON object per episode per line. It SHALL NOT be combined with `--json`. `--fields full` (the default) SHALL write whole episodes, leaving out withdrawn ones unless `--include-withdrawn`, which SHALL write each withdrawn one as the placeholder *Withdrawn and tombstoned episodes* defines. `--fields index` SHALL write exactly the seven indexed fields and `path`, SHALL parse no episode file the index already covers, and SHALL NOT filter out withdrawn episodes, because the index cannot tell them apart. Both SHALL follow *Recall is never wrong for a stale index*. With `--ndjson`, the default order SHALL be `--by recorded`. Memory SHALL grow with the number of entries, not with the size of their content.
 
 #### Scenario: Index fast path
 - **WHEN** `list --ndjson --fields index` is run over 100,000 indexed episodes
