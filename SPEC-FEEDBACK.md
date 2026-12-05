@@ -21,7 +21,9 @@ raised on 2026-12-04 as
 [#46](https://github.com/nodelogicau/episodes/issues/46) to
 [#51](https://github.com/nodelogicau/episodes/issues/51), and settled on
 2026-12-05 in change `settle-tool-set-feedback`. Item 25 was raised that day
-as [#52](https://github.com/nodelogicau/episodes/issues/52).
+as [#52](https://github.com/nodelogicau/episodes/issues/52), and settled the
+same day in change `declare-episodes-0-1`, released as format
+[v0.1](https://github.com/nodelogicau/episodes/releases/tag/v0.1).
 
 | # | Topic | Status |
 |---|---|---|
@@ -49,7 +51,7 @@ as [#52](https://github.com/nodelogicau/episodes/issues/52).
 | 22 | Whether an invalid workspace's `validate` report is a tool error | settled upstream (`settle-tool-set-feedback`, [#49](https://github.com/nodelogicau/episodes/issues/49)); adopted in #32 |
 | 23 | The client's name as the harness | settled upstream (`settle-tool-set-feedback`, [#50](https://github.com/nodelogicau/episodes/issues/50)); adopted in #32 |
 | 24 | `episode_list` takes `after`, which the set does not list | settled upstream (`settle-tool-set-feedback`, [#51](https://github.com/nodelogicau/episodes/issues/51)); adopted in #39 |
-| 25 | Whether a reader may use `defaults.zone` for a date-alone bound | open, [#52](https://github.com/nodelogicau/episodes/issues/52) |
+| 25 | Whether a reader may use `defaults.zone` for a date-alone bound | settled upstream (`declare-episodes-0-1`, [#52](https://github.com/nodelogicau/episodes/issues/52)); followed since v0.3.0 (#27) |
 
 ---
 
@@ -450,5 +452,13 @@ its person is, which is what someone asking about "yesterday" means.
 **Proposal.** Say that a reader MAY use `defaults.zone` as the zone of a
 date-alone bound. If upstream keeps defaults for writers only, we stop
 consulting it when reading, and fall back from `EPISODES_ZONE` to UTC.
-Raised as [#52](https://github.com/nodelogicau/episodes/issues/52); nothing
-changes here until it is decided.
+Raised as [#52](https://github.com/nodelogicau/episodes/issues/52).
+
+**Outcome.** As proposed, with the rule restated as its purpose
+(nodelogicau/episodes@ed45da0, format v0.1). No reader applies
+`defaults.zone`, or any other default, to a value in a file, so every file
+stays interpretable on its own. An informative note on the recall tools says
+an implementation MAY reckon a date-alone bound in `defaults.zone` when the
+call gives no `tz` and its own configuration names no zone: that interprets
+the query, not any file. Our order (`--tz`, `EPISODES_ZONE`,
+`defaults.zone`, UTC) is the one upstream describes, so nothing changed.
