@@ -168,6 +168,21 @@ func TestServeHTTPRefusals(t *testing.T) {
 			t.Fatalf("%v: %s", args, r.err)
 		}
 	}
+	// --api needs --http, and obeys the same loopback rule.
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"serve", "--api"}, "--api needs --http"},
+		{[]string{"serve", "--mcp", "--api"}, "--api needs --http"},
+		{[]string{"serve", "--api", "--http", ":0"}, "token is required off loopback"},
+		{[]string{"serve", "--http", "127.0.0.1:0"}, "needs --mcp or --api"},
+	} {
+		r := execute(t, "", append(c.args, "--workspace", e.dir, "--json")...)
+		if r.code != 2 || r.out != "" || r.errCode(t) != "usage" || !strings.Contains(r.err, c.want) {
+			t.Fatalf("%v: %+v", c.args, r)
+		}
+	}
 	// No workspace over HTTP fails before listening.
 	t.Setenv(store.EnvWorkspace, "")
 	t.Chdir(t.TempDir())

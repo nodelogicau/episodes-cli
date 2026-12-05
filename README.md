@@ -167,7 +167,7 @@ is still a UTC day, as the format says.
 | `validate` | Check every file, the index and every segment. Exits 4 on any error. |
 | `index [--check]` | Rebuild the root index from the files and write missing segments, or compare without writing. |
 | `version` | Print the version, the format (`episodes/0.1`) and the date of the link-relation snapshot. `--version` does the same. |
-| `serve --mcp` | Serve the workspace to an MCP client over stdio, or over Streamable HTTP with `--http`, exposing the format's reference tool set (see [MCP server](#mcp-server)). |
+| `serve [--mcp] [--api]` | Serve the workspace to an MCP client over stdio, or over Streamable HTTP with `--http`, exposing the format's reference tool set (see [MCP server](#mcp-server)); with `--api`, also read-only REST views under `/api/v1/` (see [REST views](#rest-views)). |
 
 Every writing verb takes `--author`, `--harness` and `--model`. These fall
 back to `EPISODES_AUTHOR`, `EPISODES_HARNESS` and `EPISODES_MODEL`, then to
@@ -269,8 +269,9 @@ every interface.
   connections, lets calls in flight finish for up to 30 seconds, and exits 0.
 - **TLS** is left to the platform or a proxy in front.
 
-The startup line on stderr names the version, the workspace, the address
-and whether a token is required; nothing is written to stdout. In a
+The startup line on stderr names the version, the workspace, the address of
+each path served and whether a token is required; nothing is written to
+stdout. In a
 container:
 
 ```dockerfile
@@ -283,6 +284,17 @@ HEALTHCHECK CMD wget -qO- http://127.0.0.1:8080/healthz || exit 1
 # and pass --http-token-file /run/secrets/episodes-token.
 CMD ["episodes", "serve", "--mcp", "--http", ":8080", "--workspace", "/data"]
 ```
+
+### REST views
+
+`--api` (with `--http`) also serves read-only REST views under `/api/v1/`,
+beside `/mcp` or alone, for a client that needs no model, such as an app
+backend: `/episodes`, `/episodes/{id}`, `/episodes/{container}/thread`,
+`/query`, `/validation` and `/status`. Each runs the matching read-only
+tool, so its body is the verb's `--json` output. `GET` and `HEAD` only,
+strict query parameters, JSON errors with the CLI's codes, a body-hashed
+`ETag` with 304 on `If-None-Match`, and `/api/v1/openapi.json`. The token
+guards `/api/` as it guards `/mcp`. See [docs/rest.md](docs/rest.md).
 
 ### Claude Desktop
 
