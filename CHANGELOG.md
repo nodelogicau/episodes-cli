@@ -5,6 +5,23 @@ All notable changes to `episodes` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **`serve --api` serves read-only REST views** under `/api/v1/` on the
+  `--http` listener, beside `/mcp` or alone, for a client that needs no model
+  (an app backend). See [docs/rest.md](docs/rest.md).
+  - **Six views**: episodes (list and one by id), a container's thread,
+    query, validation and status. Each runs the matching read-only tool, so
+    its body is the verb's `--json` output.
+  - **Shared conventions** with the other memory stores' servers: `GET` and
+    `HEAD` only, strict query parameters, `{"error": {"code", "message"}}`
+    with the CLI's codes mapped to statuses, a body-hashed `ETag` with 304 on
+    `If-None-Match`, and `GET /api/v1/openapi.json`.
+  - **The same token** guards `/api/` as `/mcp`, with a JSON 401. Without a
+    token, `/api/` answers only a loopback `Host`, against DNS rebinding.
+  - `serve` now needs `--mcp` or `--api`, and `--api` needs `--http`. An
+    episodes-cli extension, not part of the Episodes Format.
+
 ## [0.5.0] - 2026-12-01
 
 Resuming a listing after an episode, for agents that watch a workspace, and

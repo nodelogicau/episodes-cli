@@ -20,6 +20,7 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/spf13/cobra"
 
+	"github.com/nodelogicau/episodes-cli/internal/api"
 	"github.com/nodelogicau/episodes-cli/internal/mcp"
 	"github.com/nodelogicau/episodes-cli/internal/prov"
 	"github.com/nodelogicau/episodes-cli/internal/store"
@@ -32,10 +33,10 @@ const EnvHTTPToken = "EPISODES_HTTP_TOKEN"
 const shutdownGrace = 30 * time.Second
 
 func (a *app) serveCmd() *cobra.Command {
-	var useMCP, conversation bool
+	var useMCP, useAPI, conversation bool
 	var author, harness, mdl, httpAddr, tokenFile string
 	cmd := &cobra.Command{
-		Use:   "serve --mcp [--author A] [--harness H] [--model M] [--conversation-tools] [--http ADDR [--http-token-file F]]",
+		Use:   "serve [--mcp] [--api] [--author A] [--harness H] [--model M] [--conversation-tools] [--http ADDR [--http-token-file F]]",
 		Short: "Serve this workspace to an MCP client over stdio or HTTP: the format's reference tool set",
 		Long: `Run a Model Context Protocol server, bound to one workspace (found as
 every verb finds it), over stdio, or over Streamable HTTP with --http. It
@@ -72,11 +73,23 @@ must lie inside the workspace root once symlinks are evaluated. On SIGTERM
 or SIGINT the server stops accepting connections, lets calls in flight
 finish for up to 30s, and exits 0. TLS is left to a proxy in front.
 
+REST: --api (which needs --http) also serves read-only REST views under
+/api/v1/ on the same listener — episodes, one episode, a thread, query,
+validation and status — each the result of the matching read-only tool, as
+plain GET resources for a client that needs no model. GET
+/api/v1/openapi.json describes them. --api works with or without --mcp. The
+token guards /api/ as it guards /mcp; without a token, /api/ answers only
+requests addressed to loopback. An episodes-cli extension, not part of the
+Episodes Format.
+
   EPISODES_HTTP_TOKEN=... episodes serve --mcp --http :8080 --workspace /data`,
 		Args: cobra.NoArgs,
 		RunE: a.run(func(cmd *cobra.Command, args []string) error {
-			if !useMCP {
-				return usageErr("serve requires --mcp")
+			if !useMCP && !useAPI {
+				return usageErr("serve needs --mcp or --api")
+			}
+			if useAPI && httpAddr == "" {
+				return usageErr("--api needs --http")
 			}
 			if tokenFile != "" && httpAddr == "" {
 				return usageErr("--http-token-file requires --http")
@@ -110,14 +123,28 @@ finish for up to 30s, and exits 0. TLS is left to a proxy in front.
 				if token == "" {
 					need = "no token (loopback only)"
 				}
-				fmt.Fprintf(a.stderr, "episodes %s serving %s over HTTP at %s/mcp (found by %s); %s\n", version, ws.Root, ln.Addr(), ws.FoundBy, need)
-				return serveHTTP(ctx, ln, srv, token)
+				var apiH http.Handler
+				var paths []string
+				if useMCP {
+					paths = append(paths, "/mcp")
+				}
+				if useAPI {
+					apiH = api.Handler(srv.CallRead, version)
+					paths = append(paths, "/api/v1/")
+				}
+				at := make([]string, len(paths))
+				for i, p := range paths {
+					at[i] = ln.Addr().String() + p
+				}
+				fmt.Fprintf(a.stderr, "episodes %s serving %s over HTTP at %s (found by %s); %s\n", version, ws.Root, strings.Join(at, " and "), ws.FoundBy, need)
+				return serveHTTPWith(ctx, ln, srv, httpMux(srv, token, useMCP, apiH))
 			}
 			fmt.Fprintf(a.stderr, "episodes %s serving %s over stdio (found by %s)\n", version, ws.Root, ws.FoundBy)
 			return srv.Run(ctx, &sdk.StdioTransport{})
 		}),
 	}
-	cmd.Flags().BoolVar(&useMCP, "mcp", false, "speak MCP: over stdio, or over HTTP with --http (required)")
+	cmd.Flags().BoolVar(&useMCP, "mcp", false, "speak MCP: over stdio, or over HTTP with --http")
+	cmd.Flags().BoolVar(&useAPI, "api", false, "serve the read-only REST views under /api/v1/ (needs --http)")
 	cmd.Flags().StringVar(&httpAddr, "http", "", "serve MCP Streamable HTTP at host:port/mcp instead of stdio")
 	cmd.Flags().StringVar(&tokenFile, "http-token-file", "", "a file holding the bearer token for --http (default: $"+EnvHTTPToken+")")
 	cmd.Flags().StringVar(&author, "author", "", "source.author for every write (default: $"+prov.EnvAuthor+", then defaults.source.author)")
@@ -181,9 +208,20 @@ func checkHTTPAddr(addr, token string) error {
 // httpHandler routes /mcp, behind the token, and /healthz; anything else is
 // 404.
 func httpHandler(srv *mcp.Server, token string) http.Handler {
-	h := sdk.NewStreamableHTTPHandler(func(*http.Request) *sdk.Server { return srv.SDK() }, nil)
+	return httpMux(srv, token, true, nil)
+}
+
+// httpMux routes /mcp when useMCP, the REST views under /api/ when apiH is
+// set, both behind the token, and /healthz; anything else is 404.
+func httpMux(srv *mcp.Server, token string, useMCP bool, apiH http.Handler) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("/mcp", bearer(token, h))
+	if useMCP {
+		h := sdk.NewStreamableHTTPHandler(func(*http.Request) *sdk.Server { return srv.SDK() }, nil)
+		mux.Handle("/mcp", bearer(token, h))
+	}
+	if apiH != nil {
+		mux.Handle("/api/", api.Guard(token, apiH))
+	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok", "version": version})
@@ -215,7 +253,12 @@ func bearer(token string, next http.Handler) http.Handler {
 // connections, calls in flight finish within shutdownGrace, sessions are
 // closed, and it returns nil.
 func serveHTTP(ctx context.Context, ln net.Listener, srv *mcp.Server, token string) error {
-	hs := &http.Server{Handler: httpHandler(srv, token), ReadHeaderTimeout: 10 * time.Second}
+	return serveHTTPWith(ctx, ln, srv, httpHandler(srv, token))
+}
+
+// serveHTTPWith is serveHTTP for a handler already built.
+func serveHTTPWith(ctx context.Context, ln net.Listener, srv *mcp.Server, h http.Handler) error {
+	hs := &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	errc := make(chan error, 1)
 	go func() { errc <- hs.Serve(ln) }()
 	select {
