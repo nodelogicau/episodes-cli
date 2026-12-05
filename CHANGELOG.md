@@ -5,6 +5,11 @@ All notable changes to `episodes` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
+Read-only REST views for clients that need no model, and withdrawn episodes
+shown only by the fields that cannot be redacted.
+
 ### Added
 
 - **`serve --api` serves read-only REST views** under `/api/v1/` on the
