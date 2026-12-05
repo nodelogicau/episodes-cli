@@ -16,35 +16,40 @@ Items 17 and 18 were raised on 2026-11-14 as
 [#35](https://github.com/nodelogicau/episodes/issues/35) and
 [#36](https://github.com/nodelogicau/episodes/issues/36). Items 19 to 23
 were found while implementing the reference tool set in change
-`add-mcp-server` (#32), and are not yet raised upstream. Item 24 comes
-from change `list-after` (#39), and is not yet raised either.
+`add-mcp-server` (#32), and item 24 in change `list-after` (#39). They were
+raised on 2026-12-04 as
+[#46](https://github.com/nodelogicau/episodes/issues/46) to
+[#51](https://github.com/nodelogicau/episodes/issues/51), and settled on
+2026-12-05 in change `settle-tool-set-feedback`. Item 25 was raised that day
+as [#52](https://github.com/nodelogicau/episodes/issues/52).
 
 | # | Topic | Status |
 |---|---|---|
-| 1 | `(container, ordinal)` uniqueness and assignment | open, [#19](https://github.com/nodelogicau/episodes/issues/19) |
+| 1 | `(container, ordinal)` uniqueness and assignment | settled upstream (`duplicate-recordings`, [#19](https://github.com/nodelogicau/episodes/issues/19)); followed since v0.1.0 |
 | 2 | A `container` that does not resolve | settled upstream (`acts-and-containers`, [#20](https://github.com/nodelogicau/episodes/issues/20)); adopted in #9 |
 | 3 | A childless container is read as a self-attested act | settled upstream (`acts-and-containers`, [#21](https://github.com/nodelogicau/episodes/issues/21)); adopted in #8, #9 |
 | 4 | A tolerance for "nothing is recorded before it happens" | settled upstream ([#22](https://github.com/nodelogicau/episodes/issues/22)); adopted in #13 |
-| 5 | What a writer does on a second `(standpoint, media_type, uid)` | open, [#23](https://github.com/nodelogicau/episodes/issues/23) |
+| 5 | What a writer does on a second `(standpoint, media_type, uid)` | settled upstream (`duplicate-recordings`, [#23](https://github.com/nodelogicau/episodes/issues/23)); followed since v0.1.0 |
 | 6 | Which bytes `hash` covers, per media type | settled upstream ([#24](https://github.com/nodelogicau/episodes/issues/24)); adopted in #10 |
 | 7 | A harness recording a self-attested act should name the attesting turn | settled upstream (`acts-and-containers`, [#25](https://github.com/nodelogicau/episodes/issues/25)); adopted in #8 |
 | 8 | The validator needs a registry snapshot | settled upstream ([#26](https://github.com/nodelogicau/episodes/issues/26)); adopted in #6 |
 | 9 | Where a writer learns the zone | settled upstream ([#27](https://github.com/nodelogicau/episodes/issues/27)); adopted in #14 |
 | 10 | Elective suffixes on input | settled upstream ([#28](https://github.com/nodelogicau/episodes/issues/28)); adopted in #5 |
-| 11 | Redacting a field the episode never carried | open, [#29](https://github.com/nodelogicau/episodes/issues/29) |
-| 12 | Rebuilding when a sealed segment's count is wrong | open, [#30](https://github.com/nodelogicau/episodes/issues/30) |
-| 13 | A withdrawn turn in a conversation | open, [#31](https://github.com/nodelogicau/episodes/issues/31) |
-| 14 | What immutability can be checked | open, [#32](https://github.com/nodelogicau/episodes/issues/32) |
-| 15 | A sealed month with no files | open, [#33](https://github.com/nodelogicau/episodes/issues/33) |
+| 11 | Redacting a field the episode never carried | settled upstream (`settle-edge-cases`, [#29](https://github.com/nodelogicau/episodes/issues/29)); followed since v0.1.0 |
+| 12 | Rebuilding when a sealed segment's count is wrong | settled upstream (`settle-edge-cases`, [#30](https://github.com/nodelogicau/episodes/issues/30)); followed since v0.1.0 |
+| 13 | A withdrawn turn in a conversation | settled upstream (`settle-edge-cases`, [#31](https://github.com/nodelogicau/episodes/issues/31)); adopted in #45 |
+| 14 | What immutability can be checked | settled upstream as an informative note (`settle-tool-set-feedback`, [#32](https://github.com/nodelogicau/episodes/issues/32)) |
+| 15 | A sealed month with no files | settled upstream (`settle-edge-cases`, [#33](https://github.com/nodelogicau/episodes/issues/33)); followed since v0.1.0 |
 | 16 | A container's standpoint | settled upstream (`acts-and-containers`, [#34](https://github.com/nodelogicau/episodes/issues/34)); adopted in #9 |
-| 17 | The `EPISODE` example's `participants` are not sorted | open, [#35](https://github.com/nodelogicau/episodes/issues/35) |
+| 17 | The `EPISODE` example's `participants` are not sorted | settled upstream (`tighten-canonical-form`, [#35](https://github.com/nodelogicau/episodes/issues/35)); followed since v0.1.0 |
 | 18 | `english` is well-formed under the BCP 47 ABNF | settled upstream (`tighten-canonical-form`, [#36](https://github.com/nodelogicau/episodes/issues/36)); adopted in #7 |
-| 19 | The set is drawn from v0.2.0, but `episode_list` and `episode_query` take `tz` | open, not yet raised |
-| 20 | An `author` passed to a tool: refuse it or write the bound author | open, not yet raised |
-| 21 | What a relative `hash_file` or `content_file` is relative to | open, not yet raised |
-| 22 | Whether an invalid workspace's `validate` report is a tool error | open, not yet raised |
-| 23 | The client's name as the harness | open, not yet raised |
-| 24 | `episode_list` takes `after`, which the set does not list | open, not yet raised |
+| 19 | The set is drawn from v0.2.0, but `episode_list` and `episode_query` take `tz` | settled upstream (`settle-tool-set-feedback`, [#46](https://github.com/nodelogicau/episodes/issues/46)); adopted in #32 |
+| 20 | An `author` passed to a tool: refuse it or write the bound author | settled upstream, narrower than proposed (`settle-tool-set-feedback`, [#47](https://github.com/nodelogicau/episodes/issues/47)); adopted in #32 |
+| 21 | What a relative `hash_file` or `content_file` is relative to | settled upstream (`settle-tool-set-feedback`, [#48](https://github.com/nodelogicau/episodes/issues/48)); adopted in #32 |
+| 22 | Whether an invalid workspace's `validate` report is a tool error | settled upstream (`settle-tool-set-feedback`, [#49](https://github.com/nodelogicau/episodes/issues/49)); adopted in #32 |
+| 23 | The client's name as the harness | settled upstream (`settle-tool-set-feedback`, [#50](https://github.com/nodelogicau/episodes/issues/50)); adopted in #32 |
+| 24 | `episode_list` takes `after`, which the set does not list | settled upstream (`settle-tool-set-feedback`, [#51](https://github.com/nodelogicau/episodes/issues/51)); adopted in #39 |
+| 25 | Whether a reader may use `defaults.zone` for a date-alone bound | open, [#52](https://github.com/nodelogicau/episodes/issues/52) |
 
 ---
 
@@ -253,6 +258,14 @@ no text, so the order of the remaining turns stays readable.
 **Proposal.** Say whether a reader may show a withdrawn turn's place in its
 container.
 
+**Outcome.** Upstream defined *out of recall*. A reader must not return a
+withdrawn episode as content in answer to recall, but may show it as a
+placeholder at its position, using only the fields that cannot be redacted
+(`id`, `kind`, `occurred`, `container`, `ordinal`, `standpoint`,
+`timestamp`), and leaves out a `label` that was kept. `thread` already did.
+`list --include-withdrawn` showed a kept label, and with `--ndjson` the
+whole remaining record; since #45 it shows only the placeholder.
+
 ## 14. What immutability can be checked
 
 **What the draft says.** Any change to an existing file other than
@@ -356,6 +369,10 @@ easy to miss; a refusal isn't.
 **Proposal.** Keep both options if other implementations need the second,
 but say that a refusal happens before anything is written.
 
+**Outcome.** Narrower than proposed. Upstream removed the option to write
+the bound author: a tool call that passes an author, a harness or a time is
+refused before anything is written. We already refuse, so nothing changed.
+
 ## 21. What a relative `hash_file` or `content_file` is relative to
 
 **What the draft says.** `hash_file` and `content_file` "are paths the
@@ -416,3 +433,22 @@ over the remote transport.
 order ids were minted, episodes are listed, ordered by id. Say that the
 order holds for one clock, and that a reader resuming from it should
 re-read an overlap when several writers share a workspace.
+
+## 25. Whether a reader may use `defaults.zone` for a date-alone bound
+
+**What the draft says.** "`defaults.zone` is optional and holds one IANA
+time zone name. Like every default it is read by writers only." On the
+recall tools, a date-alone `since` or `until` without `tz` is reckoned "in
+a zone the implementation chooses, and in UTC when it has none".
+
+**What we decided.** `list` and `query` reckon a date-alone bound in
+`--tz`, then `EPISODES_ZONE`, then the workspace's `defaults.zone`, then
+UTC (change `filter-dates-in-zone`). So a reader consults a default the
+text reserves for writers. It is the workspace's best statement of where
+its person is, which is what someone asking about "yesterday" means.
+
+**Proposal.** Say that a reader MAY use `defaults.zone` as the zone of a
+date-alone bound. If upstream keeps defaults for writers only, we stop
+consulting it when reading, and fall back from `EPISODES_ZONE` to UTC.
+Raised as [#52](https://github.com/nodelogicau/episodes/issues/52); nothing
+changes here until it is decided.
