@@ -115,7 +115,14 @@ func (c *client) call(name string, args map[string]any) (map[string]any, bool, e
 	if err != nil {
 		return nil, false, err
 	}
-	m, _ := res.StructuredContent.(map[string]any)
+	// Round-trip the structured content through JSON, as a generic client
+	// would read it: go-sdk v1.9 decodes its numbers as json.Number.
+	var m map[string]any
+	if res.StructuredContent != nil {
+		if b, err := json.Marshal(res.StructuredContent); err == nil {
+			_ = json.Unmarshal(b, &m)
+		}
+	}
 	if m == nil {
 		// Decode from the text when the client did not unmarshal it.
 		for _, ct := range res.Content {
