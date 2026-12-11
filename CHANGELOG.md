@@ -5,6 +5,12 @@ All notable changes to `episodes` are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-11
+
+An agent skill that teaches the discipline the tools can't enforce, served as
+the MCP instructions and installable for other harnesses, and a future-time
+refusal that says what to do instead.
+
 ### Added
 
 - **An agent skill, `episodes`**, embedded in the binary. It teaches what the
@@ -29,7 +35,6 @@ All notable changes to `episodes` are recorded here. The format follows
   and the future in a note's text. The exit code (2) and error code
   (`occurred_after_recording`) are unchanged, and `validate`'s warning keeps
   its text.
-
 - MCP Go SDK v1.7.0 → v1.9.1. No change to tools or results.
   - **`serve --http`:** this stateful server doesn't serve protocol `2026-07-28`. A client that asks for it now gets a JSON-RPC `-32022` error listing the versions the server does support, so it can retry with one. Previously it got a plain-text 400.
   - **Hardening:** caps on JSON nesting, stdio frames and HTTP bodies; fixes for session leaks and deadlocks; idle-stream keep-alive for proxies.
