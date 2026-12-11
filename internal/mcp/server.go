@@ -16,6 +16,8 @@ import (
 	"sync"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	skill "github.com/nodelogicau/episodes-cli/skills"
 )
 
 // Runner runs the CLI with args and returns its exit code, as cli.Execute
@@ -61,7 +63,7 @@ type Server struct {
 func New(o Options) *Server {
 	s := &Server{o: o}
 	s.srv = sdk.NewServer(&sdk.Implementation{Name: "episodes", Version: o.Version}, &sdk.ServerOptions{
-		Instructions:       instructions,
+		Instructions:       s.Instructions(),
 		SubscribeHandler:   func(context.Context, *sdk.SubscribeRequest) error { return nil },
 		UnsubscribeHandler: func(context.Context, *sdk.UnsubscribeRequest) error { return nil },
 	})
@@ -73,6 +75,10 @@ func New(o Options) *Server {
 		d.add(s, d)
 	}
 	s.addResources()
+	s.srv.AddPrompt(&sdk.Prompt{Name: PromptName, Description: "The episodes discipline: record only what has happened, never interpret, act only on an explicit request, redact only what was asked."},
+		func(context.Context, *sdk.GetPromptRequest) (*sdk.GetPromptResult, error) {
+			return &sdk.GetPromptResult{Description: "episodes discipline", Messages: []*sdk.PromptMessage{{Role: "user", Content: &sdk.TextContent{Text: s.Instructions()}}}}, nil
+		})
 	return s
 }
 
@@ -82,7 +88,20 @@ func (s *Server) SDK() *sdk.Server { return s.srv }
 // Run serves until the client disconnects or ctx ends.
 func (s *Server) Run(ctx context.Context, t sdk.Transport) error { return s.srv.Run(ctx, t) }
 
-const instructions = `Episodes records what happened, when, from whose standpoint, and where the record of it lives, one YAML file per episode. Episodes are never revised: observe and redact are the only changes to an existing file. Record, never interpret: an episode says what happened; a judgement about it belongs elsewhere. Recall (episode_list, episode_query) before recording a reference to content that may already be recorded. The author, harness and clock are bound by this server: no tool takes them. Every result equals the CLI's --json output for the same verb.`
+// PromptName is the prompt that carries the same text as instructions.
+const PromptName = "episodes-discipline"
+
+// Instructions is the text sent at initialize and by the prompt: a header
+// binding the workspace, then the embedded skill's body (change
+// add-episodes-skill). The skill names tools, so no command-to-tool
+// preamble is needed.
+func (s *Server) Instructions() string {
+	return "This server is bound to the Episodes workspace at " + s.o.Root + ". " +
+		"Every result equals the CLI's --json output for the same verb. " +
+		"The author, harness and clock are bound by this server: no tool takes them. " +
+		"Everything you write lands as YAML files for a person to review through git.\n\n" +
+		strings.TrimLeft(string(skill.Core().Body()), "\n")
+}
 
 // exec runs one verb under the lock and returns its streams and exit code.
 // Once Shutdown has begun, it refuses to start another.

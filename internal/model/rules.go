@@ -191,6 +191,13 @@ func (c *checker) occurred(e *Episode) {
 			if b.field == "occurred.end" {
 				hint += "; record it with its start and no end, or once it is over"
 			}
+			// An agent refused here tends to retry with occurred moved to now
+			// and the future in a note's text; that note conforms, so only
+			// the refusal can say not to write it. validate reads files
+			// already written, where the advice means nothing.
+			if b.field == "occurred.start" && c.mode == ForWrite {
+				hint += "; record it once it has happened, and don't record a note of it now in its place"
+			}
 			c.soft("occurred_after_recording", b.field, "%s %q is later than the recording instant %s by %s: nothing is recorded before it happens%s", b.field, b.v.Raw, e.Timestamp, by, hint)
 		}
 	}

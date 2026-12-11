@@ -212,6 +212,7 @@ episodes.yaml. At least one of author or harness is required.`,
 		a.threadCmd(),
 		a.validateCmd(),
 		a.indexCmd(),
+		a.skillCmd(),
 		a.versionCmd(),
 	)
 	return root
