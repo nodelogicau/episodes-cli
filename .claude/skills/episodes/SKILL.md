@@ -61,8 +61,11 @@ suggestion as their statement.
 ("make a note of that"). A note is its writer's account, so its standpoint is
 the person who asked, even when it is about someone else. "Jane finished the
 quarterly report, make a note" is the person's note about Jane. It is not
-Jane's episode, and it is not an act. Do not write a note to restate what a
-turn already holds, to summarise the conversation, or to get round a refusal.
+Jane's episode, and it is not an act. A note the person asks for may be about
+the future: "make a note that the plumber is coming next Tuesday at ten" is
+a note written now, recording what was arranged, as a calendar entry does.
+Write it. Do not write a note nobody asked for: to restate what a turn
+already holds, to summarise the conversation, or to get round a refusal.
 
 **References.** Record an email, file or event when something durable first
 cites it, such as a claim, an intention or the person asking to keep it. Not
@@ -121,7 +124,10 @@ be the cancelled meeting that stays in the record.
 
 Tell the person it can be logged once it has happened. Nothing else is
 needed. Their turn already holds what they said, and what they mean to do
-belongs to intentions, not here.
+belongs to intentions, not here. This is about a request to *log* something
+as done. When the person asks in so many words for a *note* of an
+arrangement, write the note (see Notes above). Do not offer one in place of
+the log.
 
 ## Redaction
 

@@ -195,7 +195,7 @@ The skill body SHALL tell its reader the following:
 
 ### Requirement: The skill teaches restraint in notes and redaction
 The skill body SHALL tell its reader:
-- to record a note only when the person asks for something to be kept, and not to restate what a turn already holds;
+- to record a note only when the person asks for something to be kept, and not to restate what a turn already holds. A note the person asks for may record a future arrangement, because it is written now, as a calendar episode records one;
 - to redact what the request covers and nothing more:
   - only the episodes it names or plainly covers, found first with recall;
   - only the fields that carry what was named, usually `content.text`;
@@ -203,6 +203,10 @@ The skill body SHALL tell its reader:
   - asking which episodes only when the request leaves that open;
 - that an episode records and never interprets: a judgement about an episode is a claim for particulars, citing the episode;
 - that, when recalling, the absence of an episode is not evidence that something did not happen.
+
+#### Scenario: A note of an arrangement, asked for
+- **WHEN** a reader following the skill is told "Make a note that the plumber is coming next Tuesday at ten."
+- **THEN** it records a note now, and does not refuse it as a future event
 
 #### Scenario: A request that covers several episodes
 - **WHEN** a reader following the skill is told "Forget what I said about my salary", and an earlier turn, the reply to it and a note all mention the salary

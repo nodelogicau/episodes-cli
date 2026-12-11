@@ -174,6 +174,7 @@ func TestSkillTeaches(t *testing.T) {
 		"via is the asking turn":         "**`via` is the turn that asked.**",
 		"open end":                       "**An act still going on has no end.**",
 		"only their own acts":            "**Only their own acts.**",
+		"asked-for note of the future":   "A note the person asks for may be about\nthe future",
 		"notes only when asked":          "Write a note only when the person asks",
 		"redact what the request covers": "Redact what the request covers, and nothing more",
 		"never the request itself":       "**Never the request itself**",
