@@ -167,6 +167,8 @@ is still a UTC day, as the format says.
 | `validate` | Check every file, the index and every segment. Exits 4 on any error. |
 | `index [--check]` | Rebuild the root index from the files and write missing segments, or compare without writing. |
 | `version` | Print the version, the format (`episodes/0.1`) and the date of the link-relation snapshot. `--version` does the same. |
+| `skill show [--harness P]` | Print the embedded agent skill, exactly as `install` would write it (see [Agent skill](#agent-skill)). |
+| `skill install [--harness P]… [--user \| --dir D] [--file F] [--force] [--check]` | Write the skill where a harness loads it. `--check` compares without writing and exits 4 on drift. |
 | `serve [--mcp] [--api]` | Serve the workspace to an MCP client over stdio, or over Streamable HTTP with `--http`, exposing the format's reference tool set (see [MCP server](#mcp-server)); with `--api`, also read-only REST views under `/api/v1/` (see [REST views](#rest-views)). |
 
 Every writing verb takes `--author`, `--harness` and `--model`. These fall
@@ -225,6 +227,11 @@ and message.
 - **Resources** `episode://{id}` and `episode://{id}/thread` read as `show`
   and `thread`. Subscribers are notified after `observe` or `redact` changes
   one.
+
+- **Instructions carry the skill.** `initialize` returns a header naming the
+  workspace, followed by the body of the [agent skill](#agent-skill), and the
+  prompt `episodes-discipline` returns the same text. An MCP client needs
+  nothing installed.
 
 Calls run one at a time. A client configuration looks like this:
 
@@ -305,6 +312,41 @@ give your author URI. Without one, `defaults.source.author` in
 `episodes.yaml` is used, if set. The harness is recorded as Claude
 Desktop's client name. The extension lists the eleven default tools; the
 conversation tools are not enabled. Build one locally with `make bundle`.
+
+## Agent skill
+
+The binary carries an agent skill, `episodes`, stamped with its version so
+that the skill and the verbs cannot drift. The skill teaches the discipline
+the tools alone cannot enforce:
+
+- record only what has happened, and treat a refusal as an answer rather
+  than something to reword;
+- record an act only on an explicit request, with `via` naming the turn that
+  asked;
+- write a note only when asked;
+- redact what the request covers and nothing more;
+- recall without taking a missing episode as evidence.
+
+It is written in the Reference Tool Set's names, with a table mapping each
+tool to its verb, so it applies to any implementation of the set.
+
+MCP clients receive it as the server's instructions. For a harness that loads
+skill files:
+
+```sh
+episodes skill install                      # .claude/skills/episodes/SKILL.md
+episodes skill install --user               # ~/.claude/skills/episodes/SKILL.md
+episodes skill install --harness copilot    # .github/skills/episodes/SKILL.md
+episodes skill install --harness agents     # .agents/skills/episodes/SKILL.md
+episodes skill install --harness cursor     # .cursor/rules/episodes.mdc
+episodes skill install --harness agents-md  # a bounded section in AGENTS.md (--file to retarget)
+episodes skill install --check              # exit 4 if the installed copy has drifted (for CI)
+```
+
+A file that `skill install` did not write is never overwritten without
+`--force`. For `agents-md`, only the section between its markers is owned.
+GitHub Copilot reads `.claude/`, `.github/` and `.agents/` alike, so install
+to one of them only. `install` warns when another already holds the skill.
 
 ## Exit codes
 

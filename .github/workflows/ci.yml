@@ -1,5 +1,4 @@
 # Origin: nodelogicau/intentions-cli .github/workflows/ci.yml @ b72a395454aa
-# (skill-check job dropped: episodes has no skill yet)
 name: CI
 
 on:
@@ -26,6 +25,11 @@ jobs:
           cache: true
       - run: go build ./...
       - run: go test ./... -count=1
+      - name: Installed skill matches the binary
+        if: runner.os != 'Windows'
+        run: |
+          go build -o "$RUNNER_TEMP/episodes" ./cmd/episodes
+          "$RUNNER_TEMP/episodes" skill install --check
 
   lint:
     name: Lint

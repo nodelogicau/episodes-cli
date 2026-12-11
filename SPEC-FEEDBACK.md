@@ -462,3 +462,31 @@ an implementation MAY reckon a date-alone bound in `defaults.zone` when the
 call gives no `tz` and its own configuration names no zone: that interprets
 the query, not any file. Our order (`--tz`, `EPISODES_ZONE`,
 `defaults.zone`, UTC) is the one upstream describes, so nothing changed.
+
+## 26. Whether a note of a future arrangement should be refused
+
+**What the draft says.** "Nothing is recorded before it happens": a writer
+MUST NOT record an episode whose `occurred.start` or `occurred.end` is later
+than its recording instant. A note is its writer's account, and a calendar
+episode "records an arrangement".
+
+**What we found.** In episodes-bench (2026-12-04, Haiku 5.5), a person asked
+to "log my dentist appointment tomorrow at nine". In 8 of 9 runs, the agent's
+first write was refused as later than now. It then wrote a note with
+`occurred` set to now and the appointment in its text. That note conforms to
+the format: it records, at the moment it was written, a statement about the
+future. It is still the record the rule exists to prevent, a meeting that
+stays recorded after it is cancelled.
+
+**What we decided.** We considered asking the format to forbid a note whose
+content is only a future arrangement, and declined. A calendar episode
+legitimately records an arrangement for later, and a format rule that tells
+the two apart would have to interpret the note's text, which the format
+never does. The remedy belongs to the implementation (change
+`add-episodes-skill`):
+- the refusal now says "record it once it has happened, and don't record a
+  note of it now in its place";
+- the embedded skill tells an agent not to reword a refused write until it
+  passes.
+
+**Proposal.** None. Recorded so the question is not raised again.

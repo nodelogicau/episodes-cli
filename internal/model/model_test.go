@@ -303,6 +303,38 @@ func TestRules(t *testing.T) {
 	}
 }
 
+// A refused future start says what to do instead; validate's warning on a
+// file already written does not.
+func TestFutureStartAdvice(t *testing.T) {
+	const advice = "record it once it has happened, and don't record a note of it now in its place"
+	future := func(e *Episode) { e.Occurred = Occurred{Start: "2026-11-08T09:00:00+11:00", Basis: BasisStated} }
+	msg := func(mode Mode) string {
+		e := base()
+		future(e)
+		for _, p := range Check(e, mode) {
+			if p.Code == "occurred_after_recording" && p.Field == "occurred.start" {
+				return p.Message
+			}
+		}
+		t.Fatalf("mode %v: no occurred_after_recording on occurred.start", mode)
+		return ""
+	}
+	if m := msg(ForWrite); !strings.Contains(m, advice) {
+		t.Errorf("write refusal lacks the advice: %q", m)
+	}
+	if m := msg(ForValidate); strings.Contains(m, advice) {
+		t.Errorf("validate warning carries the advice: %q", m)
+	}
+	// A future end alone keeps its own hint and gains no note advice.
+	e := base()
+	e.Occurred.End = "2026-11-07T15:24:00+11:00[Australia/Melbourne]"
+	for _, p := range Check(e, ForWrite) {
+		if p.Code == "occurred_after_recording" && strings.Contains(p.Message, advice) {
+			t.Errorf("end refusal carries the start advice: %q", p.Message)
+		}
+	}
+}
+
 func TestLanguage(t *testing.T) {
 	good := []string{"en", "en-AU", "ja", "zh-Hant-TW", "mul", "sgn-BE-FR", "i-klingon", "x-private",
 		"de-CH-1901", "sl-rozaj-biske", "en-US-u-ca-gregory", "zh-yue-HK", "es-419", "en-a-bbb-x-a-ccc"}

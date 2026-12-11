@@ -5,7 +5,30 @@ All notable changes to `episodes` are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **An agent skill, `episodes`**, embedded in the binary. It teaches what the
+  tools can't enforce: record only what has happened, act only on an explicit
+  request (with `via` naming the turn that asked), write a note only when
+  asked, and redact what the request covers and nothing more. It's written in
+  the Reference Tool Set's names, with a table mapping tools to verbs. It is
+  aimed at the classes episodes-bench failed on 2026-12-04. See
+  [Agent skill](README.md#agent-skill).
+- **`skill show` and `skill install`**, as in intentions-cli: presets
+  `claude`, `copilot`, `agents`, `cursor` and `agents-md`, plus `--user`,
+  `--dir`, `--file`, `--force` and `--check`. The code is a copy of
+  intentions-cli's. A module shared by the three CLIs is deferred.
+- **MCP instructions carry the skill**, after a header naming the workspace.
+  The prompt `episodes-discipline` returns the same text.
+
 ### Changed
+
+- **A write refused for a future `occurred.start` says what to do instead:**
+  "record it once it has happened, and don't record a note of it now in its
+  place". Agents refused here tended to retry with `occurred` moved to now
+  and the future in a note's text. The exit code (2) and error code
+  (`occurred_after_recording`) are unchanged, and `validate`'s warning keeps
+  its text.
 
 - MCP Go SDK v1.7.0 → v1.9.1. No change to tools or results.
   - **`serve --http`:** this stateful server doesn't serve protocol `2026-07-28`. A client that asks for it now gets a JSON-RPC `-32022` error listing the versions the server does support, so it can retry with one. Previously it got a plain-text 400.
