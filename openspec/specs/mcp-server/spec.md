@@ -19,8 +19,8 @@
 - **THEN** it exits with the error a verb gives for no workspace, without listening
 
 #### Scenario: API without HTTP
-- **WHEN** `episodes serve --api` is run
-- **THEN** it exits with a usage error saying `--api` needs `--http`
+- **WHEN** `episodes serve --api` is run without `--http`
+- **THEN** it exits 2 with a usage error saying `--api` needs `--http`
 
 ### Requirement: The reference tool set
 The server SHALL list these tools, named as the format's Reference Tool Set names them: `episode_record_inline`, `episode_record_ref`, `act_attest`, `episode_observe`, `episode_redact`, `episode_show`, `episode_list`, `episode_query`, `episode_thread`, `validate` and `workspace_status`. With `--conversation-tools` it SHALL also list `conversation_start` and `conversation_turn`; without the flag, it SHALL NOT list them, and a call to either SHALL be refused as an unknown tool. `episode_show`, `episode_list`, `episode_query`, `episode_thread`, `validate` and `workspace_status` SHALL carry `readOnlyHint`. `episode_redact` SHALL carry `destructiveHint`. The other writing tools SHALL carry `destructiveHint: false`.

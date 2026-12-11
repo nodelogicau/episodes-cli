@@ -93,5 +93,5 @@ When no token is configured, a request under `/api/` whose `Host` is not `127.0.
 - **THEN** the response is 403 with `error.code: "forbidden"`
 
 #### Scenario: API without HTTP
-- **WHEN** `episodes serve --api` is started without `--http`
-- **THEN** it exits 2 with a message saying `--api` needs `--http`
+- **WHEN** `episodes serve --api` is run without `--http`
+- **THEN** it exits 2 with a usage error saying `--api` needs `--http`
